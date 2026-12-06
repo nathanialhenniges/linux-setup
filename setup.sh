@@ -6,10 +6,9 @@ cd "$ROOT_DIR"
 export ANSIBLE_CONFIG="$ROOT_DIR/ansible.cfg"
 source "$ROOT_DIR/scripts/sudo-session.sh"
 
-AUR_PACKAGES=(google-chrome visual-studio-code-bin facetimehd-dkms facetimehd-firmware gnome-shell-extension-dash-to-dock oh-my-posh-bin 1password)
+AUR_PACKAGES=(google-chrome visual-studio-code-bin facetimehd-dkms facetimehd-firmware gnome-shell-extension-dash-to-dock oh-my-posh-bin 1password stably-orca-bin)
 HYPRLAND_PACKAGES=(hyprland hypridle hyprlock hyprpaper hyprpolkitagent waybar wofi mako xdg-desktop-portal-hyprland network-manager-applet thunar thunar-volman tumbler grim slurp)
 EXTRA_TERMINAL_PACKAGES=(gnome-console gnome-terminal konsole xfce4-terminal xterm kitty alacritty foot tilix terminator mate-terminal qterminal lxterminal rxvt-unicode yakuake wezterm)
-OPENAI_CHATGPT_INSTALLER_URL=https://persistent.oaistatic.com/codex-app-prod/linux/install-arch.sh
 ONEPASSWORD_SIGNING_KEY_URL=https://downloads.1password.com/linux/keys/1password.asc
 ONEPASSWORD_SIGNING_KEY_FINGERPRINT=3FEF9748469ADBE15DA7CA80AC2D62742012EA22
 DOTFILES_URL=https://github.com/nathanialhenniges/dotfiles.git
@@ -30,14 +29,15 @@ Usage: ./setup.sh [--dry-run] [--accept-target-warning] <action>
 Actions:
   bootstrap   Upgrade the system and install local Ansible
   chrome      Install Google Chrome early so this guide can stay open on the Mac
-  all         Run setup, install the official ChatGPT app, clean up old desktop items, apply dotfiles and the zsh login shell, then ask about Firefox cleanup
+  all         Run setup, install Orca, clean up old desktop items, apply dotfiles and the zsh login shell, then ask about Firefox cleanup
   status      Show a short readiness summary
   state       Show missing packages, Flatpak origins, and service state
   verify      Fail unless the reviewed workstation state is present
   camera      Check FaceTime HD camera packages, DKMS build, and video device
   base        Install base packages and laptop power profiles
-  apps        Install laptop apps, Wi-Fi support, Flatpaks, LibrePods, and official ChatGPT
-  chatgpt-app Install or update ChatGPT from OpenAI's signed Arch package repository
+  apps        Install laptop apps, Wi-Fi support, Flatpaks, LibrePods, and Orca
+  orca        Install Orca using the reviewed interactive AUR package
+  remove-chatgpt Remove the ChatGPT package, preserving its user data
   tools       Install the selected command-line tools
   desktop     Configure wallpaper, app shortcuts, and the account photo
   gnome-dock  Set up the Mac-inspired dock, familiar shortcuts, and GNOME’s built-in dark style
@@ -288,6 +288,7 @@ install_aur_apps() {
   command -v oh-my-posh >/dev/null 2>&1 || fail 'Oh My Posh did not install; the configured Zsh theme needs it'
   [[ -x /usr/bin/1password ]] || fail '1Password did not install its expected executable'
   [[ -f /usr/share/applications/com.onepassword.OnePassword.desktop ]] || fail '1Password did not install its expected GNOME launcher'
+  [[ -f /usr/share/applications/stably-orca.desktop ]] || fail 'Orca did not install its expected GNOME launcher'
 }
 
 install_zsh_theme_dependencies() {
@@ -300,38 +301,16 @@ install_zsh_theme_dependencies() {
   command -v oh-my-posh >/dev/null 2>&1 || fail 'Oh My Posh did not install; the configured Zsh theme needs it'
 }
 
-install_chatgpt_app() (
+remove_chatgpt() {
   assert_target
-  local update_existing=false
-  [[ "${1:-}" == --update ]] && update_existing=true
-  if [[ "$update_existing" == false ]] && pacman -Qq chatgpt-bin >/dev/null 2>&1; then
-    printf 'The official ChatGPT package is already installed; skipping its separate installer. Use ./setup.sh chatgpt-app to update it.\n'
-    exit 0
-  fi
-  command -v sudo >/dev/null 2>&1 || fail 'sudo is required by the official OpenAI Linux installer'
-  start_sudo_keepalive
-
-  # Once OpenAI's repository is configured, updates go through pacman instead of re-running the installer.
-  if [[ "$update_existing" == true && -f /etc/pacman.d/openai-chatgpt.conf ]] \
-    && grep -qxF 'Include = /etc/pacman.d/openai-chatgpt.conf' /etc/pacman.conf \
-    && pacman -Qq chatgpt-bin >/dev/null 2>&1; then
-    printf 'Updating ChatGPT from the configured OpenAI pacman repository; pacman asks before the full system upgrade.\n'
-    sudo pacman -Syu --needed chatgpt-bin || fail 'pacman could not update ChatGPT; if OpenAI rotated its signing key, remove /etc/pacman.d/openai-chatgpt.conf and its Include line, then rerun ./setup.sh chatgpt-app'
+  if pacman -Qq chatgpt-bin >/dev/null 2>&1; then
+    start_sudo_keepalive
+    sudo pacman -R -- chatgpt-bin
   else
-    command -v curl >/dev/null 2>&1 || fail 'curl is required to download the official OpenAI Linux installer'
-    local installer_file
-    installer_file="$(mktemp "${TMPDIR:-/tmp}/linux-setup-chatgpt-installer.XXXXXX")"
-    trap 'rm -f -- "$installer_file"' EXIT
-    chmod 0600 "$installer_file"
-    curl --proto '=https' --tlsv1.2 -fL --retry 3 -o "$installer_file" "$OPENAI_CHATGPT_INSTALLER_URL"
-    bash -n "$installer_file" || fail 'the downloaded official OpenAI installer did not pass the shell syntax check'
-    printf 'Starting OpenAI’s official Arch installer as root. It adds and locally signs OpenAI’s repository key, adds an Include line to /etc/pacman.conf, and asks pacman to confirm a full system upgrade.\n'
-    sudo bash "$installer_file"
+    printf 'ChatGPT package is not installed.\n'
   fi
-  pacman -Qq chatgpt-bin >/dev/null 2>&1 || fail 'the official OpenAI installer finished without installing chatgpt-bin'
-  [[ -x /usr/bin/chatgpt ]] || fail 'the official ChatGPT command was not found at /usr/bin/chatgpt'
-  [[ -f /usr/share/applications/chatgpt.desktop ]] || fail 'the official ChatGPT desktop launcher was not installed'
-)
+}
+
 
 # Print only the given packages that pacman reports as installed.
 installed_packages_from() {
@@ -502,7 +481,6 @@ dry_run() {
       printf '  Ansible: base + apps, including kernel headers and the CaskaydiaCove Nerd Font from the official Arch repositories\n'
       printf '  Interactive yay packages: %s\n' "${AUR_PACKAGES[*]}"
       printf '  Verify the official 1Password signing key before importing it for yay\n'
-      printf '  If missing, run OpenAI’s official Arch installer as root; it adds and locally signs OpenAI’s pacman key, and pacman asks before its full system upgrade\n'
       printf '  Ansible: tools + desktop + legacy launcher cleanup\n'
       printf '  Offer to remove detected legacy Hyprland packages; pacman shows the exact removal list\n'
       printf '  Offer to remove detected extra terminal apps; keep Ghostty and command-line tools\n'
@@ -519,13 +497,13 @@ dry_run() {
       if [[ "$ACTION" == apps ]]; then
         printf '  Then install reviewed AUR packages: %s\n' "${AUR_PACKAGES[*]}"
         printf '  Verify the official 1Password signing key before importing it for yay\n'
-        printf '  If missing, run OpenAI’s official Arch installer as root; it adds and locally signs OpenAI’s pacman key, and pacman asks before its full system upgrade\n'
       fi
       ;;
-    chatgpt-app)
-      printf '  If OpenAI’s repository is already configured and ChatGPT is installed, update it with sudo pacman -Syu --needed chatgpt-bin\n'
-      printf '  Otherwise download OpenAI’s official Arch installer over HTTPS, check its shell syntax, and run it as root\n'
-      printf '  The installer adds and locally signs OpenAI’s pacman key, adds an Include line to /etc/pacman.conf, then asks pacman to confirm a full system upgrade\n'
+    orca)
+      printf '  Install Orca interactively: yay -S --needed stably-orca-bin\n'
+      ;;
+    remove-chatgpt)
+      printf '  Remove chatgpt-bin with pacman confirmation; preserve user data\n'
       ;;
     desktop)
       printf '  Local Ansible action: desktop\n'
@@ -697,7 +675,6 @@ main() {
       sync_system
       run_site_actions base apps
       install_aur_apps
-      install_chatgpt_app
       run_site_actions tools desktop cleanup-legacy
       offer_legacy_package_cleanup
       cleanup_terminals
@@ -717,12 +694,16 @@ main() {
       sync_system
       run_site_action apps
       install_aur_apps
-      install_chatgpt_app
       ;;
-    chatgpt-app)
+    orca)
       assert_target
+      command -v yay >/dev/null 2>&1 || fail 'yay is required for Orca'
       start_sudo_keepalive
-      install_chatgpt_app --update
+      yay -S --needed stably-orca-bin
+      [[ -f /usr/share/applications/stably-orca.desktop ]] || fail 'Orca did not install its expected GNOME launcher'
+      ;;
+    remove-chatgpt)
+      remove_chatgpt
       ;;
     tools)
       sync_system

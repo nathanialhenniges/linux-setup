@@ -79,8 +79,7 @@ core_tool_packages:
   - github-cli
   - smartmontools
 
-core_external_packages:
-  - chatgpt-bin
+core_external_packages: []
 
 core_flatpak_remote:
   name: flathub
@@ -153,7 +152,7 @@ gnome_dock_favorites:
   - { desktop_id: org.telegram.desktop.desktop, path: /var/lib/flatpak/exports/share/applications/org.telegram.desktop.desktop }
   - { desktop_id: discord.desktop, path: /usr/share/applications/discord.desktop }
   - { desktop_id: linux-setup-notion.desktop, path: "{{ workstation_home }}/.local/share/applications/linux-setup-notion.desktop" }
-  - { desktop_id: chatgpt.desktop, path: /usr/share/applications/chatgpt.desktop }
+  - { desktop_id: stably-orca.desktop, path: /usr/share/applications/stably-orca.desktop }
   - { desktop_id: sh.cider.Cider.desktop, path: /var/lib/flatpak/exports/share/applications/sh.cider.Cider.desktop }
   - { desktop_id: code.desktop, path: /usr/share/applications/code.desktop }
   - { desktop_id: com.mitchellh.ghostty.desktop, path: /usr/share/applications/com.mitchellh.ghostty.desktop }
@@ -164,7 +163,7 @@ gnome_dock_required_ids:
   - google-chrome.desktop
   - com.onepassword.OnePassword.desktop
   - discord.desktop
-  - chatgpt.desktop
+  - stably-orca.desktop
 
 gnome_personalization_preferences:
   - { schema: org.gnome.desktop.interface, key: color-scheme, value: "'prefer-dark'" }

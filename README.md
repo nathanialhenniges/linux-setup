@@ -6,6 +6,10 @@ A small, auditable setup for **EndeavourOS or Arch Linux with GNOME** on the 201
 
 For the full visual, copy-friendly reinstall checklist, use the [interactive install guide](https://nathanialhenniges.github.io/linux-setup/).
 
+For the proposed shared WordPress rebuild and backups, see the [staging checklist](docs/wordpress-staging.md).
+
+For a browser-only Local WordPress backup and transfer plan, see the [cross-device workflow](docs/localwp-cross-device.md). Local installation on the Air is not included.
+
 ## Contents
 
 - [Install EndeavourOS](#install-endeavouros)
@@ -65,7 +69,7 @@ Review the no-change plan, then run the full setup:
 ./setup.sh all
 ```
 
-`all` asks for your sudo password once and refreshes the temporary sudo ticket while it runs. Ansible does not ask for a second BECOME password. Separate approval prompts may still appear for AUR builds, package changes, detected cleanup items, or ChatGPT’s full-system upgrade if ChatGPT needs installation. `all` also runs the dotfiles `linux-desktop.sh` profile and sets `/usr/bin/zsh` as your login shell. At the end, choose whether to remove Firefox and its local data. Reboot after setup:
+`all` asks for your sudo password once and refreshes the temporary sudo ticket while it runs. Ansible does not ask for a second BECOME password. Separate approval prompts may still appear for AUR builds, package changes, and detected cleanup items. `all` also runs the dotfiles `linux-desktop.sh` profile and sets `/usr/bin/zsh` as your login shell. At the end, choose whether to remove Firefox and its local data. Reboot after setup:
 
 ```bash
 reboot
@@ -90,12 +94,23 @@ Setup checks the OS and Mac model before changing the system. If it displays a m
 | Telegram | Dock | Flathub |
 | Discord | Dock | Arch repositories |
 | Notion | Dock and app grid | Chrome web-app shortcut |
-| ChatGPT | Dock | OpenAI’s signed Arch repository |
+| Orca | Dock | AUR |
 | Cider | Dock | Flathub |
 | Visual Studio Code | Dock | AUR |
 | Ghostty | Dock | Arch repositories |
 | Plex Desktop, Upscayl | App grid | Flathub |
 | LibrePods | App grid and tray | Checksum-pinned AppImage; starts minimized after login |
+
+After `orca`, run `gnome-dock` in the active GNOME session to update the dock. The optional `remove-chatgpt` action removes only the package; it leaves ChatGPT user data and any existing OpenAI pacman repository configuration in place.
+
+Orca is installed through the reviewed AUR package. To work on the MacBook Pro from the Air:
+
+1. On both devices, establish a trusted private route. Cloudflare device-to-device access requires both devices to be enrolled and routing and policies configured; having WARP installed alone does not prove connectivity.
+2. On the Pro, make sure it is awake and SSH access is configured and restricted to the intended account and key. Verify its host-key fingerprint through a trusted channel.
+3. On the Air, open Orca → Settings → SSH → Add Target. Enter the Pro’s private address, username, port, and identity file; verify its fingerprint, then test and save the connection.
+4. Open the remote repository in Orca. The files and agents run on the Pro; Orca automatically installs its managed server there. Review that change before connecting. Do not copy credentials or application profiles.
+
+See [Orca SSH worktrees](https://www.onorca.dev/docs/ssh) and [Cloudflare device-to-device access](https://developers.cloudflare.com/cloudflare-one/setup/replace-vpn/device-to-device/). This connection has not been tested on these devices.
 
 Chrome also gets web-app shortcuts for Google Docs, Sheets, Slides, Notion, and Quo. Sign-ins and account setup stay manual. Trash is shown in the dock. Apple Messages and Reminders do not have native Linux apps in this setup.
 
@@ -108,14 +123,15 @@ Run only the step you need. Preview mutating actions with `--dry-run` first.
 | `./setup.sh status` / `state` / `verify` | Check readiness, package state, or required setup |
 | `./setup.sh camera` | Check FaceTime HD packages, driver build, and video device |
 | `./setup.sh base` | Reinstall base packages and laptop power profiles |
-| `./setup.sh apps` | Install laptop apps, Wi-Fi support, Flatpaks, LibrePods, and ChatGPT |
+| `./setup.sh apps` | Install laptop apps, Wi-Fi support, Flatpaks, LibrePods, and Orca |
 | `./setup.sh tools` | Reinstall the selected command-line tools |
 | `./setup.sh desktop` | Apply wallpaper, Chrome shortcuts, and account photo |
 | `./setup.sh gnome-dock` | Configure dock favorites, extensions, appearance, and shortcuts |
 | `./setup.sh branding` | Rebuild the black Plymouth splash with a static wolf logo and visible disk-unlock prompt, without the spinner animation at startup, shutdown, or reboot |
 | `./setup.sh display-manager` | Restore GDM as the login manager |
 | `./setup.sh profile-picture` | Set the account photo again |
-| `./setup.sh chatgpt-app` | Update ChatGPT from OpenAI’s signed Arch repository |
+| `./setup.sh orca` | Install Orca with interactive AUR review |
+| `./setup.sh remove-chatgpt` | Remove ChatGPT while preserving its user data |
 | `./setup.sh cleanup-legacy` | Remove the known old ChatGPT shortcut and optionally remove old Hyprland packages |
 | `./setup.sh remove-hyprland` | Review and optionally remove the listed Hyprland packages |
 | `./setup.sh cleanup-terminals` | Review and optionally remove extra terminal apps; keep Ghostty |
@@ -173,6 +189,6 @@ Protected `main` requires the **Arch container** and **Guide and browser** CI ch
 
 Setup keeps package installation sequential: pacman, yay, and Flatpak must not compete for package locks. Grouped Ansible phases run only their selected tasks; missing Flatpak apps share one installation transaction. CI builds and checks the guide stylesheet once inside its browser container. These changes reduce repeated work; they are not a measured laptop speed claim.
 
-The setup is restricted to EndeavourOS or Arch Linux on x86-64 `MacBookAir7,2`, uses a localhost Ansible inventory, and runs as a normal user. `--dry-run` prints a reviewed plan without sudo, network access, or managed-state writes. AUR package builds remain interactive. `sshd` is never enabled or configured; OpenSSH is installed only for its SSH client. Chrome Remote Desktop is used only as a browser client; this setup does not install the remote host.
+The setup is restricted to EndeavourOS or Arch Linux on x86-64 `MacBookAir7,2`, uses a localhost Ansible inventory, and runs as a normal user. `--dry-run` prints a reviewed plan without sudo, network access, or managed-state writes. AUR package builds remain interactive. `sshd` is never enabled or configured; OpenSSH is installed only for its SSH client. Chrome Remote Desktop is used only as a browser client; this setup does not install the remote host. For Mac keyboard shortcuts, see the focused Chrome Remote Desktop checklist in the setup guide. Its “Send system keys” option is a session control, not a macOS global-keyboard setting.
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for upstreams and licenses, and [SECURITY.md](SECURITY.md) for the repository safety boundaries.

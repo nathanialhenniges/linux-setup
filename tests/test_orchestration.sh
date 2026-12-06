@@ -20,7 +20,6 @@ assert_target() { :; }
 require_gnome_session() { events+=(gnome-session); }
 sync_system() { events+=(sync); }
 install_aur_apps() { events+=(aur); }
-install_chatgpt_app() { events+=(chatgpt); }
 offer_legacy_package_cleanup() { events+=(legacy-package-offer); }
 cleanup_terminals() { events+=(terminal-offer); }
 run_dotfiles() { events+=(dotfiles); }
@@ -49,7 +48,7 @@ run_setup_ansible() {
 }
 
 main all >/dev/null
-expected=(gnome-session sync 'ansible:base,apps' aur chatgpt
+expected=(gnome-session sync 'ansible:base,apps' aur
   'ansible:tools,desktop,cleanup-legacy' legacy-package-offer terminal-offer
   'ansible:gnome-dock,branding' dotfiles verify:verify firefox-offer)
 [[ "${events[*]}" == "${expected[*]}" ]] || {
@@ -63,6 +62,18 @@ cleanup_legacy
   printf 'Standalone cleanup lost its focused task or approval order.\n' >&2
   exit 1
 }
+
+# The focused removal touches only the package and does nothing if it is absent.
+events=()
+start_sudo_keepalive() { events+=(sudo-session); }
+pacman() { [[ "$*" == '-Qq chatgpt-bin' ]] && return "${package_missing:-0}"; return 99; }
+sudo() { events+=("sudo:$*"); }
+remove_chatgpt
+[[ "${events[*]}" == 'sudo-session sudo:pacman -R -- chatgpt-bin' ]] || exit 1
+events=()
+package_missing=1
+remove_chatgpt >/dev/null
+[[ ${#events[@]} == 0 ]] || exit 1
 
 # A grouped failure must stop all before any later package or cleanup action.
 failure_output="$(bash -e -c '

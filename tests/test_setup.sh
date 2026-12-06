@@ -38,7 +38,6 @@ grep -Fq 'trap stop_sudo_keepalive EXIT' setup.sh || fail 'setup must stop its t
 grep -Fq 'run_site_actions base apps' setup.sh || fail 'all must group the base and apps Ansible phases'
 grep -Fq 'run_site_actions tools desktop' setup.sh || fail 'all must group the tools and desktop Ansible phases'
 grep -Fq 'run_site_actions gnome-dock branding' setup.sh || fail 'all must group the GNOME dock and branding Ansible phases'
-grep -Fq 'chatgpt-bin' setup.sh || fail 'all must skip the official ChatGPT installer when its package is already installed'
 grep -Fq 'pacman -Qq gnome-shell-extension-dash-to-dock' setup.sh || fail 'all must not perform a redundant second yay pass for the dock extension'
 ! grep -Fq '  - hyprland' vars.yml || fail 'the regular desktop package set must stay GNOME-only'
 grep -Fq 'HYPRLAND_PACKAGES=(hyprland' setup.sh || fail 'legacy Hyprland removal must use an explicit package list'
@@ -52,7 +51,7 @@ grep -Fq 'gnome_extensions_configured' verify.yml || fail 'verification must con
 grep -Fq 'gnome_extensions_active' verify.yml || fail 'status must distinguish active GNOME extensions from those queued for next login'
 grep -Fq 'gnome_dock_required_ids | reject(' verify.yml || fail 'verification must confirm the required apps, including 1Password, are pinned in the GNOME dock'
 required_dock_block="$(awk '/^gnome_dock_required_ids:/{inside=1; next} inside && /^[^ ]/{exit} inside{print}' vars.yml)"
-for app_id in com.onepassword.OnePassword.desktop chatgpt.desktop; do
+for app_id in com.onepassword.OnePassword.desktop stably-orca.desktop; do
   grep -Fxq "  - $app_id" <<<"$required_dock_block" || fail "gnome_dock_required_ids must require $app_id"
 done
 grep -Fq 'workstation_unready_checks | length == 0' verify.yml || fail 'status and verify must share one readiness list'
@@ -80,7 +79,7 @@ grep -Fq 'Restore those GNOME shortcuts to this version' tasks/gnome_dock.yml ||
 grep -Fq 'gnome_previous_workspace_preferences' tasks/gnome_dock.yml || fail 'workspace shortcut cleanup must be scoped to the previous values set here'
 grep -Fq 'key: hot-keys, value: "false"' tasks/gnome_dock.yml || fail 'Dash to Dock number shortcuts must not compete with GNOME defaults'
 favorite_block="$(awk '/^gnome_dock_favorites:/{inside=1; next} inside && /^[^ ]/{exit} inside{print}' vars.yml)"
-for app_id in org.gnome.Nautilus.desktop google-chrome.desktop com.onepassword.OnePassword.desktop org.telegram.desktop.desktop discord.desktop linux-setup-notion.desktop chatgpt.desktop sh.cider.Cider.desktop code.desktop com.mitchellh.ghostty.desktop; do
+for app_id in org.gnome.Nautilus.desktop google-chrome.desktop com.onepassword.OnePassword.desktop org.telegram.desktop.desktop discord.desktop linux-setup-notion.desktop stably-orca.desktop sh.cider.Cider.desktop code.desktop com.mitchellh.ghostty.desktop; do
   printf '%s\n' "$favorite_block" | grep -Fq "$app_id" || fail "missing curated GNOME dock favorite: $app_id"
 done
 for app_id in tv.plex.PlexDesktop.desktop org.upscayl.Upscayl.desktop librepods.desktop; do
@@ -93,15 +92,10 @@ grep -Fq 'cleanup_terminals' <(sed -n '/    all)/,/    base)/p' setup.sh) || fai
 grep -Fq 'EXTRA_TERMINAL_PACKAGES=' setup.sh || fail 'terminal cleanup must use an explicit package list'
 grep -Fq 'sudo pacman -Rns -- "${installed_packages[@]}"' setup.sh || fail 'terminal removal must let pacman review packages and dependencies'
 grep -Fq 'Ghostty and command-line tools' setup.sh || fail 'terminal cleanup must preserve Ghostty and command-line tools'
-grep -Fq 'OPENAI_CHATGPT_INSTALLER_URL=https://persistent.oaistatic.com/codex-app-prod/linux/install-arch.sh' setup.sh || fail 'ChatGPT must use OpenAI’s official Arch installer'
-grep -Fq 'sudo bash "$installer_file"' setup.sh || fail 'the downloaded official ChatGPT installer must run through sudo after a syntax check'
-grep -Fq 'chatgpt-bin' vars.yml || fail 'verification must require the official ChatGPT package'
 grep -Fq "when: \"'cleanup-legacy' in selected_setup_actions\"" site.yml || fail 'legacy cleanup must remain a selectable standalone action'
 grep -Fq "reject('equalto', legacy_chatgpt_launcher.desktop_id)" tasks/retired_chatgpt_launcher.yml || fail 'legacy cleanup must remove only the retired ChatGPT dock pin'
 grep -Fq 'legacy_chatgpt.desktop.j2' tasks/retired_chatgpt_launcher.yml || fail 'legacy cleanup must identify its known launcher template'
 grep -Fq 'require_gnome_session' setup.sh || fail 'legacy dock cleanup must run inside GNOME'
-grep -Fq 'OpenAI’s signed Arch repository' README.md || fail 'README must explain the official ChatGPT install source'
-grep -Fq 'id="cmd-chatgpt-app"' docs/index.html || fail 'the guide must include the standalone ChatGPT install action'
 grep -Fq 'id="cmd-cleanup-legacy"' docs/index.html || fail 'the guide must include the standalone legacy cleanup action'
 grep -Fq '⌘ + Return' docs/index.html || fail 'the public guide must list the terminal shortcut'
 grep -Fq 'Super + Page Up/Down' docs/index.html || fail 'the public guide must list GNOME’s dynamic-workspace shortcut'
@@ -158,7 +152,7 @@ grep -Fq 'sshd.service' site.yml || fail 'Ansible must check that sshd remains i
 # Read the lists from their sources so an added or dropped package cannot slip past its notice.
 read -ra aur_packages <<<"$(sed -n 's/^AUR_PACKAGES=(\(.*\))$/\1/p' setup.sh)"
 ((${#aur_packages[@]})) || fail 'could not read AUR_PACKAGES from setup.sh'
-[[ "${aur_packages[*]}" == 'google-chrome visual-studio-code-bin facetimehd-dkms facetimehd-firmware gnome-shell-extension-dash-to-dock oh-my-posh-bin 1password' ]] \
+[[ "${aur_packages[*]}" == 'google-chrome visual-studio-code-bin facetimehd-dkms facetimehd-firmware gnome-shell-extension-dash-to-dock oh-my-posh-bin 1password stably-orca-bin' ]] \
   || fail 'AUR_PACKAGES changed; review each package and update THIRD-PARTY-NOTICES.md and this list together'
 for package in "${aur_packages[@]}"; do
   grep -Fq "\`$package\`" THIRD-PARTY-NOTICES.md || fail "missing AUR notice: $package"
@@ -168,7 +162,7 @@ grep -Fq 'ttf-cascadia-code-nerd' THIRD-PARTY-NOTICES.md || fail 'the configured
 grep -Fq 'linux-headers' vars.yml || fail 'camera DKMS needs matching kernel headers'
 grep -Fq 'camera_diagnostics' setup.sh || fail 'setup must provide the post-reboot camera check'
 grep -Fq 'id="cmd-camera"' docs/index.html || fail 'the public guide must include the camera check command'
-for action in display-manager branding profile-picture gnome-dock remove-hyprland chatgpt-app cleanup-legacy cleanup-terminals; do
+for action in display-manager branding profile-picture gnome-dock remove-hyprland orca remove-chatgpt cleanup-legacy cleanup-terminals; do
   grep -Fq "id=\"cmd-$action\"" docs/index.html || fail "the public guide must include the $action repair command"
 done
 

@@ -261,7 +261,7 @@
           - "MrDemonWolf Plymouth branding ready: {{ plymouth_branding_ready }}"
           - "sshd service state: {{ sshd_state.results | map(attribute='stdout') | list }}"
           - "AUR apps: {{ aur_package_names | default([]) }}"
-          - "OpenAI packages: {{ core_external_packages }}"
+          - "Additional external packages: {{ core_external_packages }}"
           - "Readiness checks not met: {{ workstation_unready_checks | join(', ') if workstation_unready_checks else 'none' }}"
       when: verification_mode in ['state', 'verify']
 
