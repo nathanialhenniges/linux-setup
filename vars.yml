@@ -3,6 +3,7 @@ supported_actions:
   - apps
   - tools
   - desktop
+  - orca
   - gnome-dock
   - cleanup-legacy
   - branding
@@ -12,6 +13,9 @@ supported_actions:
 
 expected_product_name: MacBookAir7,2
 workstation_home: "{{ ansible_facts.env.HOME }}"
+orca_favicon_sha256: 073aa24eea5a1385f42d4156e0328e8261a696ab3faeb1ec3544d7db30b586bf
+orca_favicon_path: "{{ workstation_home }}/.local/share/icons/linux-setup-orca.svg"
+orca_launcher_path: "{{ workstation_home }}/.local/share/applications/stably-orca.desktop"
 
 core_base_packages:
   - ansible-core

@@ -97,6 +97,11 @@
       when: "'desktop' in selected_setup_actions"
       tags: [desktop]
 
+    - name: Set the Orca launcher icon from the project favicon
+      ansible.builtin.import_tasks: tasks/orca_desktop.yml
+      when: "'orca' in selected_setup_actions"
+      tags: [orca]
+
     - name: Configure the GNOME dock, shortcuts, and dark style
       ansible.builtin.import_tasks: tasks/gnome_dock.yml
       when: "'gnome-dock' in selected_setup_actions"

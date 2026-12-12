@@ -101,7 +101,7 @@ Setup checks the OS and Mac model before changing the system. If it displays a m
 | Plex Desktop, Upscayl | App grid | Flathub |
 | LibrePods | App grid and tray | Checksum-pinned AppImage; starts minimized after login |
 
-After `orca`, run `gnome-dock` in the active GNOME session to update the dock. The optional `remove-chatgpt` action removes only the package; it leaves ChatGPT user data and any existing OpenAI pacman repository configuration in place.
+`./setup.sh orca` installs Orca and sets its user-local launcher icon to this docs site's favicon. Run `./setup.sh gnome-dock` in the active GNOME session to pin it. The launcher override preserves the package's command and other settings. The optional `remove-chatgpt` action removes only the package; it leaves ChatGPT user data and any existing OpenAI pacman repository configuration in place.
 
 Orca is installed through the reviewed AUR package. To work on the MacBook Pro from the Air:
 
@@ -130,7 +130,7 @@ Run only the step you need. Preview mutating actions with `--dry-run` first.
 | `./setup.sh branding` | Rebuild the black Plymouth splash with a static wolf logo and visible disk-unlock prompt, without the spinner animation at startup, shutdown, or reboot |
 | `./setup.sh display-manager` | Restore GDM as the login manager |
 | `./setup.sh profile-picture` | Set the account photo again |
-| `./setup.sh orca` | Install Orca with interactive AUR review |
+| `./setup.sh orca` | Install Orca and use the docs favicon as its launcher icon |
 | `./setup.sh remove-chatgpt` | Remove ChatGPT while preserving its user data |
 | `./setup.sh cleanup-legacy` | Remove the known old ChatGPT shortcut and optionally remove old Hyprland packages |
 | `./setup.sh remove-hyprland` | Review and optionally remove the listed Hyprland packages |

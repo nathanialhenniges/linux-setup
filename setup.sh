@@ -36,7 +36,7 @@ Actions:
   camera      Check FaceTime HD camera packages, DKMS build, and video device
   base        Install base packages and laptop power profiles
   apps        Install laptop apps, Wi-Fi support, Flatpaks, LibrePods, and Orca
-  orca        Install Orca using the reviewed interactive AUR package
+  orca        Install Orca and use the docs favicon for its launcher icon
   remove-chatgpt Remove the ChatGPT package, preserving its user data
   tools       Install the selected command-line tools
   desktop     Configure wallpaper, app shortcuts, and the account photo
@@ -501,6 +501,7 @@ dry_run() {
       ;;
     orca)
       printf '  Install Orca interactively: yay -S --needed stably-orca-bin\n'
+      printf '  Set its user-local launcher icon to the checksum-pinned docs favicon\n'
       ;;
     remove-chatgpt)
       printf '  Remove chatgpt-bin with pacman confirmation; preserve user data\n'
@@ -675,7 +676,7 @@ main() {
       sync_system
       run_site_actions base apps
       install_aur_apps
-      run_site_actions tools desktop cleanup-legacy
+      run_site_actions tools desktop cleanup-legacy orca
       offer_legacy_package_cleanup
       cleanup_terminals
       run_site_actions gnome-dock branding
@@ -694,6 +695,7 @@ main() {
       sync_system
       run_site_action apps
       install_aur_apps
+      run_site_action orca
       ;;
     orca)
       assert_target
@@ -701,6 +703,7 @@ main() {
       start_sudo_keepalive
       yay -S --needed stably-orca-bin
       [[ -f /usr/share/applications/stably-orca.desktop ]] || fail 'Orca did not install its expected GNOME launcher'
+      run_site_action orca
       ;;
     remove-chatgpt)
       remove_chatgpt

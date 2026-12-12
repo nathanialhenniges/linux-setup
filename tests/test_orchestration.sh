@@ -40,7 +40,7 @@ run_setup_ansible() {
   [[ "$limit" == workstation ]] || return 91
   case "$tags" in
     base,apps) [[ "$vars" == *'"setup_actions":["base","apps"]'* ]] || return 92 ;;
-    tools,desktop,cleanup-legacy) [[ "$vars" == *'"setup_actions":["tools","desktop","cleanup-legacy"]'* ]] || return 92 ;;
+    tools,desktop,cleanup-legacy,orca) [[ "$vars" == *'"setup_actions":["tools","desktop","cleanup-legacy","orca"]'* ]] || return 92 ;;
     gnome-dock,branding) [[ "$vars" == *'"setup_actions":["gnome-dock","branding"]'* ]] || return 92 ;;
     *) return 93 ;;
   esac
@@ -49,7 +49,7 @@ run_setup_ansible() {
 
 main all >/dev/null
 expected=(gnome-session sync 'ansible:base,apps' aur
-  'ansible:tools,desktop,cleanup-legacy' legacy-package-offer terminal-offer
+  'ansible:tools,desktop,cleanup-legacy,orca' legacy-package-offer terminal-offer
   'ansible:gnome-dock,branding' dotfiles verify:verify firefox-offer)
 [[ "${events[*]}" == "${expected[*]}" ]] || {
   printf 'Unexpected all sequence: %s\n' "${events[*]}" >&2
