@@ -22,6 +22,8 @@ Configure an EndeavourOS or Arch Linux GNOME workstation on x86-64, specifically
 - Keep Google Drive browser-only at `https://drive.google.com/`; sign in manually. Do not add a sync client, file-manager plugin, or store OAuth data in this repository.
 - Keep LibrePods on the reviewed immutable x86-64 AppImage with its SHA-256 and user-local launcher. Start it minimized from GNOME after login with a delay; keep AirPods pairing manual. Never add Bluetooth VendorID spoofing, Bluetooth configuration edits, or audio-service restarts.
 - Install Orca from the reviewed AUR package. Remove the retired Chrome launcher only if it matches the template maintained here.
+- Keep Orca's icon as a user-local launcher override sourced from `docs/favicon.svg`; verify its checksum and preserve the package launcher's command and other settings. `setup.sh orca`, `apps`, and `all` must apply this integration after installing Orca. Do not edit package-owned files under `/usr/share/applications`.
+- When changing GitHub repository metadata, keep the description and topics aligned with this workstation setup. Use the configured GitHub Pages `html_url` as the website only when Pages is configured; do not invent an organization URL for this user-owned repository.
 - Keep the reviewed wallpaper and profile photo checksum-pinned in `assets/`, copied only into the workstation user's `~/Pictures`. Apply the wallpaper through GNOME's user settings. Do not change distribution branding or firmware artwork.
 - Keep GDM enabled and configure GNOME as the normal session. Use the reviewed Dash to Dock extension and pin only app launchers that exist. The optional `remove-hyprland` action may uninstall only the explicit legacy package list, must let pacman show and confirm dependency removals, and must leave personal configuration files untouched.
 - Do not add TLP alongside `power-profiles-daemon`.
@@ -30,4 +32,4 @@ Configure an EndeavourOS or Arch Linux GNOME workstation on x86-64, specifically
 
 ## Checks
 
-Run `./tests/test_setup.sh` and `git diff --check` before commits. Run the Arch container and browser checks locally and in CI. Require both CI checks before merging into main; deploy the guide only after they pass. Container tests do not replace physical hardware, GNOME session, encrypted boot, or camera checks.
+Run `./tests/test_setup.sh` and `git diff --check` before commits. Run `bash tests/run_container.sh` and `bash tests/run_browser_container.sh` locally and in CI. Pull requests must pass **Arch container** and **Guide and browser** before merge; never push directly to protected `main`. GitHub Pages deploys from `main` only after both checks pass. Before publishing README or docs changes, run `/remove-ai-marks` when available; if its service is unavailable, keep publication blocked and report that dependency. Container tests do not replace physical hardware, GNOME session, encrypted boot, or camera checks.
