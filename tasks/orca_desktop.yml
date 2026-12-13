@@ -1,0 +1,110 @@
+---
+- name: Inspect Orca icon and launcher directories
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: false
+  loop:
+    - "{{ workstation_home }}/.local"
+    - "{{ workstation_home }}/.local/share"
+    - "{{ workstation_home }}/.local/share/applications"
+    - "{{ workstation_home }}/.local/share/icons"
+  register: orca_desktop_directories
+
+- name: Refuse linked or unsafe Orca icon and launcher directories
+  ansible.builtin.assert:
+    that:
+      - not (item.stat.islnk | default(false))
+      - not (item.stat.exists | default(false)) or item.stat.isdir | default(false)
+    fail_msg: "Refusing an unsafe Orca desktop directory: {{ item.item }}"
+    quiet: true
+  loop: "{{ orca_desktop_directories.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Create Orca icon and launcher directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - "{{ workstation_home }}/.local/share/applications"
+    - "{{ workstation_home }}/.local/share/icons"
+
+- name: Verify the docs favicon checksum for the Orca icon
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/docs/favicon.svg"
+    checksum_algorithm: sha256
+    follow: false
+  register: orca_favicon_source
+
+- name: Refuse a changed or unsafe Orca favicon source
+  ansible.builtin.assert:
+    that:
+      - orca_favicon_source.stat.isreg | default(false)
+      - orca_favicon_source.stat.checksum == orca_favicon_sha256
+    fail_msg: "The reviewed docs favicon is missing or has changed. Review it and update orca_favicon_sha256."
+    quiet: true
+
+- name: Inspect the packaged Orca launcher
+  ansible.builtin.stat:
+    path: /usr/share/applications/stably-orca.desktop
+    follow: false
+  register: orca_system_launcher_state
+
+- name: Require the packaged Orca launcher
+  ansible.builtin.assert:
+    that:
+      - orca_system_launcher_state.stat.isreg | default(false)
+      - not (orca_system_launcher_state.stat.islnk | default(false))
+    fail_msg: "Install stably-orca-bin before configuring its launcher icon."
+    quiet: true
+
+- name: Read the packaged Orca launcher
+  ansible.builtin.slurp:
+    src: /usr/share/applications/stably-orca.desktop
+  register: orca_system_launcher
+
+- name: Require one icon setting in the packaged launcher
+  ansible.builtin.assert:
+    that:
+      - (orca_system_launcher.content | b64decode | regex_findall('(?m)^Icon=') | length) == 1
+    fail_msg: "The packaged Orca launcher format changed; review it before replacing its icon."
+    quiet: true
+
+- name: Prepare the user-local Orca launcher with the docs favicon
+  ansible.builtin.set_fact:
+    orca_launcher_content: "{{ orca_system_launcher.content | b64decode | regex_replace('(?m)^Icon=.*$', 'Icon=' ~ orca_favicon_path) }}"
+
+- name: Inspect existing user-local Orca icon and launcher
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    checksum_algorithm: sha256
+    follow: false
+  loop:
+    - { path: "{{ orca_favicon_path }}", checksum: "{{ orca_favicon_sha256 }}" }
+    - { path: "{{ orca_launcher_path }}", checksum: "{{ orca_launcher_content | hash('sha256') }}" }
+  register: orca_desktop_targets
+
+- name: Refuse unknown or unsafe user-local Orca files
+  ansible.builtin.assert:
+    that:
+      - not (item.stat.islnk | default(false))
+      - >-
+        not (item.stat.exists | default(false)) or
+        (item.stat.isreg | default(false) and item.stat.checksum == item.item.checksum)
+    fail_msg: "Refusing unknown or unsafe Orca desktop file: {{ item.item.path }}"
+    quiet: true
+  loop: "{{ orca_desktop_targets.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+
+- name: Install the docs favicon as Orca's user-local icon
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/docs/favicon.svg"
+    dest: "{{ orca_favicon_path }}"
+    mode: "0644"
+
+- name: Install the package launcher override with the docs favicon
+  ansible.builtin.copy:
+    content: "{{ orca_launcher_content }}"
+    dest: "{{ orca_launcher_path }}"
+    mode: "0644"

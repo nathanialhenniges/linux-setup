@@ -28,7 +28,7 @@ RUN pacman -Syu --noconfirm --disable-sandbox --needed \
       google-chrome.desktop \
       com.onepassword.OnePassword.desktop \
       discord.desktop \
-      chatgpt.desktop \
+      stably-orca.desktop \
       code.desktop \
       com.mitchellh.ghostty.desktop \
       org.telegram.desktop.desktop \
