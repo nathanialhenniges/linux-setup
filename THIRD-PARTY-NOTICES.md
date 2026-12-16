@@ -28,3 +28,5 @@ Chrome, VS Code, Flatpak, and LibrePods sign-ins or license activation remain ma
 ## Guide development tools
 
 The static guide stylesheet is built with [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) 4.1.18 (MIT). Browser tests use [Playwright](https://github.com/microsoft/playwright) 1.58.2 (Apache-2.0). Versions and transitive dependencies are recorded in `package-lock.json`; these tools are not installed on the target workstation by `setup.sh`. CI and the local container checks also pull the `archlinux:base-devel` and `mcr.microsoft.com/playwright:v1.58.2-noble` images; they run only on the development or CI machine, never on the target workstation.
+
+The workstation tools action installs [rustup](https://github.com/rust-lang/rustup) and the Rust stable toolchain for the current user, including rust-src and rust-analyzer. Rust is distributed under the MIT or Apache-2.0 licenses.

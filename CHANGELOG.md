@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Install the stable user-level Rust toolchain with workstation tools.
+
 Notable changes to this workstation setup are recorded here.
 
 ## [0.1.0] - 2026-12-12 — Testing preview

@@ -4,3 +4,30 @@
   community.general.pacman:
     name: "{{ core_tool_packages }}"
     state: present
+
+- name: Install stable Rust for the workstation user
+  ansible.builtin.shell: |
+    set -o pipefail
+    if command -v rustup >/dev/null 2>&1; then exit 0; fi
+    curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+  args:
+    executable: /bin/bash
+  environment:
+    HOME: "{{ workstation_home }}"
+    PATH: "{{ workstation_home }}/.cargo/bin:{{ ansible_env.PATH }}"
+  register: rustup_install
+  changed_when: "rustup_install.rc == 0 and rustup_install.stdout | length > 0"
+
+- name: Install Rust source and language server
+  ansible.builtin.command:
+    argv:
+      - rustup
+      - component
+      - add
+      - rust-src
+      - rust-analyzer
+  environment:
+    HOME: "{{ workstation_home }}"
+    PATH: "{{ workstation_home }}/.cargo/bin:{{ ansible_env.PATH }}"
+  register: rust_components
+  changed_when: "'installing component' in rust_components.stderr"

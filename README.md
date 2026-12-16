@@ -124,7 +124,7 @@ Run only the step you need. Preview mutating actions with `--dry-run` first.
 | `./setup.sh camera` | Check FaceTime HD packages, driver build, and video device |
 | `./setup.sh base` | Reinstall base packages and laptop power profiles |
 | `./setup.sh apps` | Install laptop apps, Wi-Fi support, Flatpaks, LibrePods, and Orca |
-| `./setup.sh tools` | Reinstall the selected command-line tools |
+| `./setup.sh tools` | Install workstation CLI tools and the user-level Rust toolchain |
 | `./setup.sh desktop` | Apply wallpaper, Chrome shortcuts, and account photo |
 | `./setup.sh gnome-dock` | Configure dock favorites, extensions, appearance, and shortcuts |
 | `./setup.sh branding` | Rebuild the black Plymouth splash with a static wolf logo and visible disk-unlock prompt, without the spinner animation at startup, shutdown, or reboot |
