@@ -78,6 +78,11 @@ core_pacman_app_packages:
   - broadcom-wl-dkms
 
 core_tool_packages:
+  - base-devel
+  - pkgconf
+  - openssl
+  - curl
+  - ca-certificates
   - btop
   - fastfetch
   - github-cli
